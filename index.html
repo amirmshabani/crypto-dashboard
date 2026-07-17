@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crypto — Live Dashboard by Bitycle</title>
+  <script src="https://s3.tradingview.com/tv.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0A0E17;
+      --bg-secondary: #111827;
+      --surface: #1A1F2E;
+      --surface-hover: #222838;
+      --text: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --accent: #06B6D4;
+      --accent-light: rgba(6, 182, 212, 0.12);
+      --green: #10B981;
+      --green-light: rgba(16, 185, 129, 0.12);
+      --red: #EF4444;
+      --red-light: rgba(239, 68, 68, 0.12);
+      --purple: #A855F7;
+      --border: #1E293B;
+      --glow: 0 0 40px rgba(6, 182, 212, 0.1);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Header */
+    header {
+      background: rgba(10, 14, 23, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 18px;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .search-container {
+      flex: 1;
+      max-width: 480px;
+      margin: 0 32px;
+    }
+
+    .search-bar {
+      position: relative;
+    }
+
+    .search-bar input {
+      width: 100%;
+      height: 44px;
+      padding: 0 16px 0 44px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      font-size: 14px;
+      color: var(--text);
+      transition: all 0.2s;
+    }
+
+    .search-bar input::placeholder { color: var(--text-muted); }
+
+    .search-bar input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 4px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      padding: 8px 16px;
+      border-radius: 8px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .nav-links a:hover { background: var(--surface); color: var(--text); }
+    .nav-links a.active { background: var(--accent-light); color: var(--accent); }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 25px rgba(6, 182, 212, 0.3); }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+
+    /* Live Ticker */
+    .ticker {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 20px;
+      margin-bottom: 24px;
+      overflow: hidden;
+      display: flex;
+      gap: 32px;
+    }
+
+    .ticker-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .ticker-name { color: var(--text-muted); }
+
+    .ticker-price {
+      font-family: 'SF Mono', monospace;
+      font-weight: 600;
+    }
+
+    .ticker-change {
+      font-family: 'SF Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .ticker-change.up { background: var(--green-light); color: var(--green); }
+    .ticker-change.down { background: var(--red-light); color: var(--red); }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      transition: all 0.2s;
+    }
+
+    .stat-card:hover { border-color: var(--border); box-shadow: var(--glow); }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      font-family: 'SF Mono', monospace;
+    }
+
+    .stat-change {
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 6px;
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .stat-change.up { background: var(--green-light); color: var(--green); }
+    .stat-change.down { background: var(--red-light); color: var(--red); }
+
+    /* Main Chart */
+    .main-chart {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 32px;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chart-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .chart-live {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--green);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    #tradingview-main {
+      width: 100%;
+      height: 450px;
+    }
+
+    /* Coin Grid */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .coin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .coin-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .coin-card:hover {
+      border-color: var(--accent);
+      box-shadow: var(--glow);
+      transform: translateY(-2px);
+    }
+
+    .coin-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .coin-card-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .coin-card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .coin-card-name { font-size: 16px; font-weight: 600; }
+    .coin-card-symbol { font-size: 13px; color: var(--text-muted); }
+
+    .coin-card-rank {
+      background: var(--bg-secondary);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .coin-card-chart {
+      height: 80px;
+      margin-bottom: 16px;
+    }
+
+    .coin-card-chart canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .coin-card-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .coin-card-price {
+      font-size: 22px;
+      font-weight: 700;
+      font-family: 'SF Mono', monospace;
+    }
+
+    .coin-card-change {
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'SF Mono', monospace;
+    }
+
+    .coin-card-change.up { color: var(--green); }
+    .coin-card-change.down { color: var(--red); }
+
+    .coin-card-volume {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Coin Detail Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 90%;
+      max-width: 900px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-close {
+      background: var(--bg-secondary);
+      border: none;
+      color: var(--text);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .modal-close:hover { background: var(--surface-hover); }
+
+    #tradingview-coin {
+      width: 100%;
+      height: 400px;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      padding: 24px;
+    }
+
+    .modal-stat {
+      background: var(--bg-secondary);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .modal-stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .modal-stat-value {
+      font-size: 16px;
+      font-weight: 600;
+      font-family: 'SF Mono', monospace;
+    }
+
+    /* Bottom Grid */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+    }
+
+    .profile-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      text-align: center;
+    }
+
+    .profile-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 700;
+      color: white;
+      margin: 0 auto 16px;
+    }
+
+    .profile-name { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+    .profile-handle { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
+
+    .profile-stats {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      padding: 20px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .profile-stat-num {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: 'SF Mono', monospace;
+    }
+
+    .profile-stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .quick-action {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .quick-action:hover { border-color: var(--accent); background: var(--accent-light); }
+    .quick-action-icon { font-size: 20px; margin-bottom: 6px; }
+    .quick-action-label { font-size: 11px; color: var(--text-secondary); }
+
+    /* AI Section */
+    .ai-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 32px;
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ai-section::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, var(--accent-light) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .ai-content {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .ai-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-light);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .ai-text h2 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .ai-text h2 span {
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .ai-text p {
+      color: var(--text-secondary);
+      font-size: 15px;
+      line-height: 1.7;
+      margin-bottom: 24px;
+    }
+
+    .ai-features {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .ai-feature {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .ai-input-area {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+
+    .ai-input-area textarea {
+      width: 100%;
+      height: 100px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 14px;
+      color: var(--text);
+      resize: none;
+      font-family: inherit;
+    }
+
+    .ai-input-area textarea::placeholder { color: var(--text-muted); }
+    .ai-input-area textarea:focus { outline: none; border-color: var(--accent); }
+
+    .ai-input-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+    }
+
+    .ai-hints {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ai-hint {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .ai-hint:hover { border-color: var(--accent); color: var(--accent); }
+
+    .ai-btn {
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-btn:hover { transform: translateY(-1px); box-shadow: 0 0 25px rgba(6, 182, 212, 0.3); }
+
+    /* AI Analysis Panel */
+    .ai-analysis-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+
+    .ai-analysis-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .ai-analysis-title {
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-analysis-coin-select {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .ai-analysis-coin-select:focus { outline: none; border-color: var(--accent); }
+
+    .ai-analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .ai-metric-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .ai-metric-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .ai-metric-value {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: 'SF Mono', monospace;
+    }
+
+    .ai-metric-value.buy { color: var(--green); }
+    .ai-metric-value.sell { color: var(--red); }
+    .ai-metric-value.hold { color: #F59E0B; }
+
+    .ai-trend-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .ai-trend-badge.uptrend { background: var(--green-light); color: var(--green); }
+    .ai-trend-badge.downtrend { background: var(--red-light); color: var(--red); }
+    .ai-trend-badge.sideways { background: rgba(245, 158, 11, 0.12); color: #F59E0B; }
+
+    .ai-confidence-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .ai-confidence-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    .ai-analysis-description {
+      margin-top: 16px;
+      padding: 16px;
+      background: var(--bg-secondary);
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .ai-analysis-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      color: var(--text-muted);
+    }
+
+    /* Loading */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      color: var(--text-muted);
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 12px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 32px;
+    }
+
+    .footer-links { display: flex; gap: 24px; }
+    .footer-links a { color: var(--text-muted); text-decoration: none; }
+    .footer-links a:hover { color: var(--accent); }
+
+    @media (max-width: 1200px) {
+      .stats-grid { grid-template-columns: repeat(3, 1fr); }
+      .coin-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 1024px) {
+      .ai-content, .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .coin-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .container { padding: 20px 16px; }
+      .modal-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+      .live-dot { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">◈</div>
+      Crypto<span>.</span>
+    </div>
+
+    <div class="search-container">
+      <div class="search-bar">
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Search coins..." oninput="filterCoins()">
+      </div>
+    </div>
+
+    <ul class="nav-links">
+      <li><a href="#" class="active">Dashboard</a></li>
+      <li><a href="https://bitycle.com" target="_blank">Bitycle</a></li>
+      <li><a href="#">Portfolio</a></li>
+    </ul>
+
+    <div class="header-right">
+      <a href="https://bitycle.com" target="_blank" class="btn-primary">Open Bitycle</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Live Ticker -->
+    <div class="ticker" id="ticker"></div>
+
+    <!-- Stats -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-label">Market Cap</div>
+        <div class="stat-value" id="statMarketCap">Loading...</div>
+        <span class="stat-change up" id="statMarketCapChange"></span>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">24h Volume</div>
+        <div class="stat-value" id="statVolume">Loading...</div>
+        <span class="stat-change up" id="statVolumeChange"></span>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">BTC Dominance</div>
+        <div class="stat-value" id="statBtcDom">Loading...</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Coins</div>
+        <div class="stat-value" id="statCoins">Loading...</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Fear & Greed</div>
+        <div class="stat-value" id="statSentiment">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Main Chart -->
+    <div class="main-chart">
+      <div class="chart-header">
+        <div class="chart-title">Bitcoin / USD</div>
+        <div class="chart-live">
+          <span class="live-dot"></span>
+          Live
+        </div>
+      </div>
+      <div id="tradingview-main"></div>
+    </div>
+
+    <!-- AI Analysis Panel -->
+    <div class="ai-analysis-panel">
+      <div class="ai-analysis-header">
+        <div class="ai-analysis-title">
+          <span style="font-size: 20px;">🤖</span> Smart AI Analysis
+        </div>
+        <select class="ai-analysis-coin-select" id="aiCoinSelect" onchange="fetchAIAnalysis()">
+          <option value="bitcoin">Bitcoin (BTC)</option>
+          <option value="ethereum">Ethereum (ETH)</option>
+          <option value="binancecoin">BNB</option>
+          <option value="solana">Solana (SOL)</option>
+          <option value="ripple">XRP</option>
+          <option value="cardano">Cardano (ADA)</option>
+          <option value="dogecoin">Dogecoin (DOGE)</option>
+          <option value="avalanche-2">Avalanche (AVAX)</option>
+          <option value="polkadot">Polkadot (DOT)</option>
+        </select>
+      </div>
+      <div id="aiAnalysisContent">
+        <div class="ai-analysis-loading"><div class="spinner"></div> Loading AI analysis...</div>
+      </div>
+    </div>
+
+    <!-- AI Section -->
+    <div class="ai-section">
+      <div class="ai-content">
+        <div class="ai-text">
+          <div class="ai-badge">⚡ AI Powered</div>
+          <h2>Ask <span>AI Assistant</span></h2>
+          <p>Get real-time market analysis and trading insights. Data powered by CoinGecko with analysis by Bitycle AI.</p>
+          <div class="ai-features">
+            <div class="ai-feature">📈 Price Alerts</div>
+            <div class="ai-feature">🔮 Predictions</div>
+            <div class="ai-feature">💡 Portfolio Tips</div>
+            <div class="ai-feature">🤖 Trading Signals</div>
+          </div>
+        </div>
+        <div class="ai-input-area">
+          <textarea placeholder="Ask: What's the best time to buy Bitcoin?"></textarea>
+          <div class="ai-input-footer">
+            <div class="ai-hints">
+              <span class="ai-hint">BTC outlook</span>
+              <span class="ai-hint">ETH vs SOL</span>
+              <span class="ai-hint">Best altcoins</span>
+            </div>
+            <button class="ai-btn">
+              Ask AI
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coin Grid -->
+    <div class="section-header">
+      <h2 class="section-title">All Cryptocurrencies</h2>
+      <a href="https://bitycle.com" target="_blank" style="color: var(--accent); text-decoration: none; font-size: 14px;">View on Bitycle →</a>
+    </div>
+    <div class="coin-grid" id="coinGrid">
+      <div class="loading"><div class="spinner"></div> Loading live data...</div>
+    </div>
+
+    <!-- Bottom Grid -->
+    <div class="bottom-grid">
+      <div class="profile-card">
+        <div class="profile-avatar">JD</div>
+        <div class="profile-name">John Doe</div>
+        <div class="profile-handle">@johndoe</div>
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <div class="profile-stat-num">7</div>
+            <div class="profile-stat-label">Coins</div>
+          </div>
+          <div class="profile-stat">
+            <div class="profile-stat-num">2021</div>
+            <div class="profile-stat-label">Since</div>
+          </div>
+          <div class="profile-stat">
+            <div class="profile-stat-num">#142</div>
+            <div class="profile-stat-label">Rank</div>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <a href="#" class="quick-action"><div class="quick-action-icon">💸</div><div class="quick-action-label">Send</div></a>
+          <a href="#" class="quick-action"><div class="quick-action-icon">📥</div><div class="quick-action-label">Receive</div></a>
+          <a href="#" class="quick-action"><div class="quick-action-icon">🔄</div><div class="quick-action-label">Swap</div></a>
+          <a href="#" class="quick-action"><div class="quick-action-icon">📊</div><div class="quick-action-label">History</div></a>
+        </div>
+      </div>
+
+      <div class="ai-section" style="margin-bottom: 0;">
+        <div class="section-header" style="margin-bottom: 0;">
+          <h2 class="section-title">Quick Trade via Bitycle</h2>
+          <a href="https://bitycle.com" target="_blank" style="color: var(--accent); text-decoration: none; font-size: 14px;">Open Terminal →</a>
+        </div>
+        <p style="color: var(--text-secondary); margin-top: 12px;">Connect your exchanges and trade directly from Bitycle's powerful terminal with AI-powered signals.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Coin Detail Modal -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div id="modalTitle" style="font-size: 20px; font-weight: 600;"></div>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="tradingview-coin"></div>
+      <div class="modal-stats" id="modalStats"></div>
+    </div>
+  </div>
+
+  <footer>
+    <span>© 2024 Crypto Dashboard — Data by CoinGecko — Powered by <a href="https://bitycle.com" target="_blank" style="color: var(--accent);">Bitycle</a></span>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="https://bitycle.com" target="_blank">Bitycle</a>
+      <a href="#">Support</a>
+    </div>
+  </footer>
+
+  <script>
+    const COIN_IDS = ['bitcoin','ethereum','tether','binancecoin','solana','ripple','cardano','dogecoin','avalanche-2','polkadot'];
+    const COIN_SYMBOLS = {bitcoin:'BTC',ethereum:'ETH',tether:'USDT',binancecoin:'BNB',solana:'SOL',ripple:'XRP',cardano:'ADA',dogecoin:'DOGE','avalanche-2':'AVAX',polkadot:'DOT'};
+    const COIN_COLORS = {
+      bitcoin:'#F7931A',ethereum:'#627EEA',tether:'#26A17B',binancecoin:'#2775CA',
+      solana:'#E84142',ripple:'#232323',cardano:'#00D395',dogecoin:'#C3A634',
+      'avalanche-2':'#E84142',polkadot:'#E6007A'
+    };
+
+    let allCoins = [];
+
+    // Format numbers
+    function fmt(n, decimals = 2) {
+      if (n == null) return '—';
+      if (n >= 1e12) return '$' + (n / 1e12).toFixed(2) + 'T';
+      if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+      if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+      return '$' + n.toLocaleString(undefined, {minimumFractionDigits: decimals, maximumFractionDigits: decimals});
+    }
+
+    function fmtPrice(n) {
+      if (n == null) return '—';
+      if (n >= 1) return '$' + n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      return '$' + n.toFixed(6);
+    }
+
+    // Fetch market data
+    async function fetchMarketData() {
+      try {
+        const res = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=10&page=1&sparkline=true&price_change_percentage=1h,24h,7d');
+        const data = await res.json();
+        allCoins = data;
+        renderTicker(data);
+        renderCoinGrid(data);
+        updateStats(data);
+      } catch (e) {
+        console.error('Error fetching data:', e);
+      }
+    }
+
+    // Fetch global data
+    async function fetchGlobalData() {
+      try {
+        const res = await fetch('https://api.coingecko.com/api/v3/global');
+        const data = await res.json();
+        document.getElementById('statMarketCap').textContent = fmt(data.data.total_market_cap.usd);
+        document.getElementById('statVolume').textContent = fmt(data.data.total_volume.usd);
+        document.getElementById('statBtcDom').textContent = data.data.market_cap_percentage.btc.toFixed(1) + '%';
+        document.getElementById('statCoins').textContent = data.data.active_cryptocurrencies.toLocaleString();
+      } catch (e) {
+        console.error('Error fetching global data:', e);
+      }
+    }
+
+    // Fetch fear & greed
+    async function fetchSentiment() {
+      try {
+        const res = await fetch('https://api.alternative.me/fng/');
+        const data = await res.json();
+        const val = parseInt(data.data[0].value);
+        const label = data.data[0].value_classification;
+        document.getElementById('statSentiment').textContent = label;
+      } catch (e) {
+        document.getElementById('statSentiment').textContent = 'N/A';
+      }
+    }
+
+    // Render ticker
+    function renderTicker(coins) {
+      const ticker = document.getElementById('ticker');
+      ticker.innerHTML = coins.slice(0, 8).map(c => {
+        const change = c.price_change_percentage_24h || 0;
+        const cls = change >= 0 ? 'up' : 'down';
+        return `
+          <div class="ticker-item">
+            <span class="ticker-name">${c.symbol.toUpperCase()}</span>
+            <span class="ticker-price">${fmtPrice(c.current_price)}</span>
+            <span class="ticker-change ${cls}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render coin grid with mini charts
+    function renderCoinGrid(coins) {
+      const grid = document.getElementById('coinGrid');
+      grid.innerHTML = coins.map(c => {
+        const change = c.price_change_percentage_24h || 0;
+        const cls = change >= 0 ? 'up' : 'down';
+        const color = COIN_COLORS[c.id] || '#06B6D4';
+        const sparkline = c.sparkline_in_7d?.price || [];
+        const canvasId = 'chart-' + c.id;
+
+        return `
+          <div class="coin-card" onclick="openCoinModal('${c.id}', '${c.symbol.toUpperCase()}')">
+            <div class="coin-card-header">
+              <div class="coin-card-left">
+                <div class="coin-card-icon" style="background: ${color}20; color: ${color};">
+                  ${c.symbol.toUpperCase().slice(0, 2)}
+                </div>
+                <div>
+                  <div class="coin-card-name">${c.name}</div>
+                  <div class="coin-card-symbol">${c.symbol.toUpperCase()}</div>
+                </div>
+              </div>
+              <span class="coin-card-rank">#${c.market_cap_rank}</span>
+            </div>
+            <div class="coin-card-chart">
+              <canvas id="${canvasId}" data-sparkline='${JSON.stringify(sparkline)}' data-color='${color}'></canvas>
+            </div>
+            <div class="coin-card-stats">
+              <div>
+                <div class="coin-card-price">${fmtPrice(c.current_price)}</div>
+                <div class="coin-card-volume">Vol: ${fmt(c.total_volume)}</div>
+              </div>
+              <div class="coin-card-change ${cls}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Draw sparklines on canvas
+      setTimeout(() => {
+        coins.forEach(c => {
+          const canvas = document.getElementById('chart-' + c.id);
+          if (!canvas) return;
+          const ctx = canvas.getContext('2d');
+          const data = JSON.parse(canvas.dataset.sparkline);
+          const color = canvas.dataset.color;
+          const w = canvas.offsetWidth;
+          const h = canvas.offsetHeight;
+          canvas.width = w * 2;
+          canvas.height = h * 2;
+          ctx.scale(2, 2);
+
+          if (data.length === 0) return;
+          const min = Math.min(...data);
+          const max = Math.max(...data);
+          const range = max - min || 1;
+
+          ctx.beginPath();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.lineJoin = 'round';
+
+          data.forEach((v, i) => {
+            const x = (i / (data.length - 1)) * w;
+            const y = h - ((v - min) / range) * (h - 4) - 2;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+
+          // Gradient fill
+          const gradient = ctx.createLinearGradient(0, 0, 0, h);
+          gradient.addColorStop(0, color + '30');
+          gradient.addColorStop(1, color + '00');
+          ctx.lineTo(w, h);
+          ctx.lineTo(0, h);
+          ctx.closePath();
+          ctx.fillStyle = gradient;
+          ctx.fill();
+        });
+      }, 100);
+    }
+
+    // Update stats
+    function updateStats(coins) {
+      const totalVol = coins.reduce((a, c) => a + (c.total_volume || 0), 0);
+      document.getElementById('statVolumeChange').textContent = '';
+    }
+
+    // TradingView main chart
+    function initMainChart() {
+      new TradingView.widget({
+        "container_id": "tradingview-main",
+        "symbol": "BINANCE:BTCUSDT",
+        "interval": "D",
+        "timezone": "Etc/UTC",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "toolbar_bg": "#1A1F2E",
+        "enable_publishing": false,
+        "hide_side_toolbar": false,
+        "allow_symbol_change": true,
+        "studies": [],
+        "hide_volume": false,
+        "save_image": false,
+        "backgroundColor": "#0A0E17",
+        "gridColor": "#1E293B"
+      });
+    }
+
+    // Open coin modal with TradingView chart
+    function openCoinModal(coinId, symbol) {
+      const coin = allCoins.find(c => c.id === coinId);
+      if (!coin) return;
+
+      document.getElementById('modalTitle').textContent = `${coin.name} / USD`;
+
+      const statsHtml = `
+        <div class="modal-stat">
+          <div class="modal-stat-label">Price</div>
+          <div class="modal-stat-value">${fmtPrice(coin.current_price)}</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-label">24h Change</div>
+          <div class="modal-stat-value" style="color: ${coin.price_change_percentage_24h >= 0 ? 'var(--green)' : 'var(--red)'}">
+            ${coin.price_change_percentage_24h >= 0 ? '+' : ''}${(coin.price_change_percentage_24h || 0).toFixed(2)}%
+          </div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-label">Market Cap</div>
+          <div class="modal-stat-value">${fmt(coin.market_cap)}</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-label">Volume (24h)</div>
+          <div class="modal-stat-value">${fmt(coin.total_volume)}</div>
+        </div>
+      `;
+      document.getElementById('modalStats').innerHTML = statsHtml;
+
+      document.getElementById('modalOverlay').classList.add('active');
+
+      // TradingView widget for specific coin
+      const tvContainer = document.getElementById('tradingview-coin');
+      tvContainer.innerHTML = '';
+
+      const symbolMap = {
+        'bitcoin': 'BINANCE:BTCUSDT',
+        'ethereum': 'BINANCE:ETHUSDT',
+        'tether': 'BINANCE:USDTUSDT',
+        'binancecoin': 'BINANCE:BNBUSDT',
+        'solana': 'BINANCE:SOLUSDT',
+        'ripple': 'BINANCE:XRPUSDT',
+        'cardano': 'BINANCE:ADAUSDT',
+        'dogecoin': 'BINANCE:DOGEUSDT',
+        'avalanche-2': 'BINANCE:AVAXUSDT',
+        'polkadot': 'BINANCE:DOTUSDT'
+      };
+
+      new TradingView.widget({
+        "container_id": "tradingview-coin",
+        "symbol": symbolMap[coinId] || 'BINANCE:' + symbol + 'USDT',
+        "interval": "60",
+        "timezone": "Etc/UTC",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "toolbar_bg": "#1A1F2E",
+        "enable_publishing": false,
+        "hide_side_toolbar": false,
+        "allow_symbol_change": true,
+        "studies": [],
+        "hide_volume": false,
+        "save_image": false,
+        "backgroundColor": "#0A0E17",
+        "gridColor": "#1E293B"
+      });
+    }
+
+    function closeModal(e) {
+      if (!e || e.target === document.getElementById('modalOverlay')) {
+        document.getElementById('modalOverlay').classList.remove('active');
+      }
+    }
+
+    // Filter coins
+    function filterCoins() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = allCoins.filter(c =>
+        c.name.toLowerCase().includes(q) || c.symbol.toLowerCase().includes(q)
+      );
+      renderCoinGrid(filtered);
+    }
+
+    // Fetch AI Analysis from backend
+    async function fetchAIAnalysis() {
+      const coinId = document.getElementById('aiCoinSelect').value;
+      const container = document.getElementById('aiAnalysisContent');
+
+      try {
+        const res = await fetch(`/api/analysis/${coinId}`);
+        const data = await res.json();
+
+        if (data.error) {
+          container.innerHTML = `<div class="ai-analysis-loading" style="color: var(--red);">${data.error}</div>`;
+          return;
+        }
+
+        const trend = data.trend;
+        const rec = data.recommendation;
+        const ind = data.indicators;
+
+        container.innerHTML = `
+          <div class="ai-analysis-grid">
+            <div class="ai-metric-card">
+              <div class="ai-metric-label">Trend Direction</div>
+              <div class="ai-metric-value">
+                <span class="ai-trend-badge ${trend.direction}">
+                  ${trend.direction === 'uptrend' ? '↑' : trend.direction === 'downtrend' ? '↓' : '→'}
+                  ${trend.direction.charAt(0).toUpperCase() + trend.direction.slice(1)}
+                </span>
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+                Strength: ${trend.strength}%
+              </div>
+            </div>
+            <div class="ai-metric-card">
+              <div class="ai-metric-label">Recommendation</div>
+              <div class="ai-metric-value ${rec.action.toLowerCase()}">${rec.action}</div>
+              <div class="ai-confidence-bar">
+                <div class="ai-confidence-fill" style="width: ${rec.confidence}%; background: ${rec.color};"></div>
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">
+                Confidence: ${rec.confidence}%
+              </div>
+            </div>
+            <div class="ai-metric-card">
+              <div class="ai-metric-label">RSI (14)</div>
+              <div class="ai-metric-value" style="color: ${ind.rsi_14 > 70 ? 'var(--red)' : ind.rsi_14 < 30 ? 'var(--green)' : 'var(--text)'}">
+                ${ind.rsi_14}
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+                ${ind.rsi_14 > 70 ? 'Overbought' : ind.rsi_14 < 30 ? 'Oversold' : 'Neutral'}
+              </div>
+            </div>
+            <div class="ai-metric-card">
+              <div class="ai-metric-label">Price Action</div>
+              <div class="ai-metric-value" style="color: ${data.change_24h >= 0 ? 'var(--green)' : 'var(--red)'}">
+                ${data.change_24h >= 0 ? '+' : ''}${data.change_24h}%
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+                24h Change
+              </div>
+            </div>
+          </div>
+          <div class="ai-analysis-description">
+            <strong>Analysis:</strong> ${rec.reason}<br>
+            <strong>Market:</strong> ${trend.description}
+          </div>
+        `;
+      } catch (e) {
+        container.innerHTML = `<div class="ai-analysis-loading" style="color: var(--red);">
+          Backend offline. Start with: <code>uvicorn app:app --reload</code>
+        </div>`;
+      }
+    }
+
+    // Init
+    initMainChart();
+    fetchMarketData();
+    fetchGlobalData();
+    fetchSentiment();
+    fetchAIAnalysis();
+
+    // Auto-refresh every 60 seconds
+    setInterval(() => {
+      fetchMarketData();
+      fetchGlobalData();
+    }, 60000);
+
+    // Auto-refresh AI analysis every 2 minutes
+    setInterval(fetchAIAnalysis, 120000);
+
+    // Keyboard shortcut
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        document.getElementById('searchInput').focus();
+      }
+      if (e.key === 'Escape') closeModal();
+    });
+  </script>
+
+</body>
+</html>

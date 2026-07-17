@@ -1,0 +1,32 @@
+I have a cryptocurrency dashboard website with TradingView chart integration showing live BTC/USD data.
+
+Please add the following features:
+
+1. **Crypto Price API Integration:**
+   - Integrate CoinGecko API (free, no API key required) or CoinCap API
+   - Fetch real-time prices for top cryptocurrencies (BTC, ETH, BNB, SOL, etc.)
+   - Display price, 24h change percentage, and market data
+   - Update data every 30-60 seconds
+
+2. **Simple AI Analysis Feature:**
+   - Add a basic AI-powered analysis section below or beside the chart
+   - The AI should:
+     * Analyze price trends (uptrend/downtrend/sideways)
+     * Calculate simple indicators (RSI, Moving Average)
+     * Provide buy/sell/hold recommendation with confidence percentage
+     * Show sentiment analysis (Fear/Greed indicator)
+   
+3. **Technical Implementation:**
+   - Use Python Flask/FastAPI for backend
+   - Use JavaScript for frontend updates
+   - Create API endpoints:
+     - GET /api/prices - fetch crypto prices
+     - GET /api/analysis/{coin} - get AI analysis for specific coin
+   - Display AI recommendations in a card/panel format
+
+4. **UI Updates:**
+   - Add a new section showing "AI Analysis" or "Smart Signals"
+   - Show: Trend Direction, Confidence Score, Recommendation (Buy/Sell/Hold)
+   - Use color coding (green for buy, red for sell, yellow for hold)
+
+Please implement this step by step, starting with the API integration, then adding the AI analysis logic.
